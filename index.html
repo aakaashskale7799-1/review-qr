@@ -1,0 +1,42 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:26rem;margin:auto;padding:1rem}input,textarea,button,.btn{box-sizing:border-box;font:inherit;padding:.6rem;margin:.25rem .25rem .25rem 0}input,textarea{width:100%}textarea{min-height:8rem}button[aria-pressed=true]{background:#2f4fd0;color:#fff}article{border:1px solid #888;border-radius:8px;padding:.75rem;margin:.75rem 0;overflow-wrap:anywhere}#qr{background:#fff;padding:1rem;width:max-content}[hidden]{display:none}</style>
+<title>Leave a review</title>
+<h1 id="title">Loading…</h1>
+<div id="write" hidden>
+<p>Tap up to 4 words that match your visit.</p><div id="words"></div>
+<textarea id="text" aria-label="Your review" placeholder="Your review appears here. Edit it to make it yours."></textarea>
+<a class="btn" id="post" target="_blank" rel="noopener">Copy and open Google</a><p id="status"></p>
+</div>
+<div id="qr"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="common.js"></script>
+<script>
+const p = new URLSearchParams(location.search), id = p.get('s');
+const W = {'Tasty cake':'The cake tasted really good.','Fresh':'It was fresh and soft.','Nice design':'The design looked lovely.','Friendly staff':'The staff were friendly and helpful.','On time':'My order was ready on time.','Good price':'It was good value for money.','Late':'My order was later than expected.','Could be better':'Some things could be better.'};
+let picked = [];
+api({action:'shop', shop:id}).then(s => {
+  if (s.error) { $('title').textContent = 'This page is not active.'; return; }
+  $('title').textContent = s.name;
+  if (p.has('poster')) {
+    new QRCode($('qr'), {text:location.origin + location.pathname + '?s=' + id + '&src=qr', width:220, height:220});
+    $('qr').append('Scan to review us on Google');
+    return;
+  }
+  $('write').hidden = false; $('post').href = s.link;
+  api({action:'log', shop:id, type:p.get('src') === 'qr' ? 'scan' : 'open'});
+}).catch(() => $('title').textContent = 'Could not load. Please reload.');
+for (const k in W) {
+  const b = document.createElement('button'); b.textContent = k; b.setAttribute('aria-pressed', false);
+  b.onclick = () => {
+    const i = picked.indexOf(k);
+    if (i > -1) picked.splice(i, 1); else if (picked.length < 4) picked.push(k); else return;
+    b.setAttribute('aria-pressed', i < 0); $('text').value = picked.map(x => W[x]).join(' ');
+  };
+  $('words').append(b);
+}
+$('post').onclick = () => {
+  api({action:'log', shop:id, type:'google'});
+  navigator.clipboard.writeText($('text').value).then(() => $('status').textContent = 'Copied. Paste it on Google.', () => { $('text').select(); $('status').textContent = 'Copy the text manually.'; });
+};
+</script>

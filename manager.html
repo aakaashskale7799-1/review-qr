@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>:root{color-scheme:light dark}body{font:16px system-ui;max-width:26rem;margin:auto;padding:1rem}input,textarea,button,.btn{box-sizing:border-box;font:inherit;padding:.6rem;margin:.25rem .25rem .25rem 0}input,textarea{width:100%}textarea{min-height:8rem}button[aria-pressed=true]{background:#2f4fd0;color:#fff}article{border:1px solid #888;border-radius:8px;padding:.75rem;margin:.75rem 0;overflow-wrap:anywhere}#qr{background:#fff;padding:1rem;width:max-content}[hidden]{display:none}</style>
+<title>Manager</title>
+<h1>Manager</h1>
+<input id="key" type="password" placeholder="Password"><button id="load">Show shops</button>
+<p id="msg"></p><div id="list"></div>
+<h2>Add or renew a shop</h2>
+<input id="id" placeholder="ID, e.g. cake-art"><input id="name" placeholder="Shop name"><input id="link" placeholder="Google review link"><input id="fee" type="number" placeholder="Monthly fee ₹"><label>Paid until<input id="paidUntil" type="date"></label>
+<button id="save">Save</button>
+<script src="common.js"></script>
+<script>
+const F = ['id','name','link','fee','paidUntil'];
+function show(d) {
+  if (d.error) { $('msg').textContent = d.error; return; }
+  const active = d.shops.filter(s => s.paidUntil >= d.today);
+  $('msg').textContent = `${active.length} of ${d.shops.length} active, ₹${active.reduce((a, s) => a + Number(s.fee), 0)} a month`;
+  $('list').textContent = '';
+  d.shops.forEach(s => {
+    const c = document.createElement('article');
+    const line = t => { const e = document.createElement('div'); e.textContent = t; c.append(e); };
+    line(`${s.name}: ${s.paidUntil >= d.today ? 'Active' : 'Expired'} (until ${s.paidUntil}, ₹${s.fee})`);
+    [['scan','QR scans'],['open','Link opens'],['google','Google taps']].forEach(([k, l]) => line(`${l}: ${s.use[k][0]} in 30 days, ${s.use[k][1]} total`));
+    [['Shop page',''],['QR poster','&poster']].forEach(([l, x]) => { const a = document.createElement('a'); a.textContent = l; a.href = 'index.html?s=' + s.id + x; a.className = 'btn'; c.append(a); });
+    const b = document.createElement('button'); b.textContent = 'Edit';
+    b.onclick = () => { F.forEach(f => $(f).value = s[f]); $('id').scrollIntoView(); };
+    c.append(b); $('list').append(c);
+  });
+}
+const call = q => { $('msg').textContent = 'Please wait…'; api({...q, key:$('key').value}).then(show).catch(() => $('msg').textContent = 'Could not connect. Check the web app URL.'); };
+$('load').onclick = () => call({action:'list'});
+$('save').onclick = () => call({action:'save', ...Object.fromEntries(F.map(f => [f, $(f).value.trim()]))});
+</script>
